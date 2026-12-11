@@ -1,0 +1,171 @@
+version: "3.8"
+
+services:
+  __APP_ID__:
+    # Official MediaTracker image
+    # (bonukai/mediatracker on
+    # Docker Hub, the upstream
+    # author's own image),
+    # version-pinned to the
+    # 0.2.11 tag for amd64 and
+    # arm64 (verified from the
+    # Docker Hub API), not
+    # latest. The image is
+    # bundled unmodified.
+    # MediaTracker is MIT
+    # licensed (upstream LICENSE
+    # bundled verbatim as
+    # upstream-LICENSE.txt), and
+    # the MediaTracker name is a
+    # trademark of its owner
+    # (see the .lang, disclosed
+    # in all 26 languages). It is
+    # a tracker for movies, TV
+    # shows, video games, books
+    # and audiobooks in one
+    # container: watchlists,
+    # seen/read history, ratings,
+    # progress, calendar and
+    # notifications. No external
+    # database is needed; data
+    # is kept in the bundled
+    # SQLite database.
+    image: bonukai/mediatracker:0.2.11
+    container_name: __APP_ID__
+    restart: unless-stopped
+    # The app data folder's
+    # data/ subfolder is mounted
+    # at /storage and holds the
+    # SQLite database (data.db,
+    # including user accounts
+    # and the randomly generated
+    # session key); assets/
+    # holds posters and
+    # backdrops; logs/ holds
+    # logs. Privacy: anyone who
+    # can read the app data
+    # folder can read your
+    # library and account data;
+    # protect and back it up.
+    # Deleting the app data
+    # folder deletes them
+    # (disclosed in all 26
+    # languages).
+    volumes:
+      - /Volume1/DockerAppData/__APP_ID__/data:/storage
+      - /Volume1/DockerAppData/__APP_ID__/assets:/assets
+      - /Volume1/DockerAppData/__APP_ID__/logs:/logs
+    # Web interface (7481 inside
+    # the container,
+    # MediaTracker's own
+    # listening port) at
+    # http://<NAS>:18572/.
+    # There is no default or
+    # demo account: register
+    # the first account right
+    # after installation and it
+    # becomes the administrator.
+    # Registration stays open by
+    # default, so turn it off in
+    # Settings once your users
+    # are created. The HTTP is
+    # unencrypted, so use it
+    # only on a trusted LAN and
+    # never expose it to the
+    # internet (see the .lang,
+    # disclosed in all 26
+    # languages). Only this one
+    # host port is published.
+    ports:
+      - "18572:7481"
+    # No credential is packaged
+    # and no secret is written
+    # in this file. DEMO mode is
+    # deliberately not set (the
+    # upstream demo account is
+    # only created when DEMO is
+    # set, so it never exists
+    # here); the session key is
+    # generated randomly on
+    # first start and kept in
+    # the database. HOSTNAME is
+    # pinned to 0.0.0.0 because
+    # the upstream default bind
+    # is 127.0.0.1.
+    # Third-party API
+    # disclosure: metadata
+    # search and the hourly
+    # metadata refresh send
+    # your search terms and the
+    # IDs of tracked titles to
+    # TMDB (api.themoviedb.org,
+    # posters from
+    # image.tmdb.org) for movies
+    # and TV, Open Library
+    # (openlibrary.org, covers
+    # from covers.openlibrary.org)
+    # for books and Audible
+    # (api.audible.*) for
+    # audiobooks. Game lookup
+    # uses IGDB (api.igdb.com,
+    # token from id.twitch.tv)
+    # only if the administrator
+    # enters their own IGDB keys
+    # in Settings. Optional
+    # Trakt (api.trakt.tv) and
+    # Goodreads RSS import and
+    # the gotify / ntfy /
+    # Pushbullet / Pushover /
+    # Pushsafer / Discord
+    # notification platforms
+    # connect only when you
+    # configure them (disclosed
+    # in the .lang in all 26
+    # languages).
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+      - HOSTNAME=0.0.0.0
+      - PORT=7481
+      - PUID=1000
+      - PGID=1000
+      - DATABASE_PATH=/storage/data.db
+      - ASSETS_PATH=/assets
+      - LOGS_PATH=/logs
+      - SERVER_LANG=en
+      - TMDB_LANG=en
+      - AUDIBLE_LANG=us
+      - HOME=/tmp
+    user: "0:0"
+    # user: "0:0" is DELIBERATE
+    # for the upstream
+    # entrypoint only: it must
+    # chown /storage, /assets
+    # and /logs and adjust the
+    # abc account to PUID/PGID,
+    # then drops privileges with
+    # su to the unprivileged
+    # user 1000:1000 for
+    # MediaTracker itself; the
+    # image declares no User of
+    # its own and would
+    # otherwise run as root.
+    # This root exemption is
+    # disclosed in the .lang in
+    # all 26 languages.
+    # Healthcheck: the web
+    # interface root must answer
+    # 200. curl ships in the
+    # image (verified live; the
+    # image's own HEALTHCHECK
+    # probes the same port).
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:7481/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+x-app-meta:
+  web:
+    port: 18572
+    protocol: http
